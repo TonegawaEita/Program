@@ -1,0 +1,101 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <random>
+#include <algorithm>
+#include <numeric>
+
+class Game {
+public:
+    Game() {
+        generate();
+    }
+
+    void run() {
+        std::cout << "ヒットアンドブローゲーム\n";
+        std::cout << "重複しない4桁の数字を当ててください。\n";
+
+        int x = 0;
+        std::string guess;
+
+        while (true) {
+            x ++;
+            std::cout << "\n" << x << "回目の推測: ";
+            std::cin >> guess;
+
+            if (!isValid(guess)) {
+                std::cout << "無効な入力です。重複しない4桁の数字を入力してください。\n";
+                continue;
+            }
+
+            auto result = check(guess);
+            int hit = result.first;
+            int blow = result.second;
+
+            std::cout << hit << "ヒット, " << blow << "ブロー\n";
+
+            if (hit == 4) {
+                std::cout << "おめでとうございます！" << x << "回で正解しました！\n";
+                break;
+            }
+        }
+    }
+
+private:
+    std::string secret;
+
+    void generate() {
+        std::vector<int> digits(10);
+        std::iota(digits.begin(), digits.end(), 0); 
+
+        std::random_device rd;
+        std::mt19937 g(rd());
+        std::shuffle(digits.begin(), digits.end(), g);
+
+        for (int i = 0; i < 4; ++i) {
+            secret += std::to_string(digits[i]);
+        }
+    }
+
+    std::pair<int, int> check(const std::string& guess) {
+        int hit = 0;
+        int blow = 0;
+
+        auto secret_it = secret.begin();
+        auto guess_it = guess.begin();
+        while (secret_it != secret.end() && guess_it != guess.end()) {
+            if (*secret_it == *guess_it) {
+                hit++;
+            }
+            ++secret_it;
+            ++guess_it;
+        }
+
+        for (char s : secret) {
+            for (char g : guess) {
+                if (s == g) {
+                    blow++;
+                    break;
+                }
+            }
+        }
+        blow -= hit;
+
+        return { hit, blow };
+    }
+
+    bool isValid(const std::string& input) {
+        if (input.length() != 4 || !std::all_of(input.begin(), input.end(), ::isdigit)) {
+            return false;
+        }
+        std::string sorted_input = input;
+        std::sort(sorted_input.begin(), sorted_input.end());
+        return std::adjacent_find(sorted_input.begin(), sorted_input.end()) == sorted_input.end();
+    }
+};
+
+int main() {
+    Game HitAndBlow;
+    HitAndBlow.run();
+    return 0;
+}
